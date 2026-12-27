@@ -20,6 +20,13 @@ Open `http://localhost:4200/` for the student dashboard or
 npm run build
 ```
 
+## Deploy with AWS Amplify
+
+Connect the repository and deploy the desired branch in AWS Amplify. Amplify
+uses `amplify.yml` to install dependencies, build the Angular app, publish
+`dist/class-resources-dashboard/browser`, and route client-side URLs such as
+`/teacher` to the Angular app.
+
 The resources API base URL is currently `http://127.0.0.1:8000`, configured in
 `src/app/resource-api.service.ts`. Update it to the deployed API URL when a
 backend is available. The current repository does not include a backend or a
