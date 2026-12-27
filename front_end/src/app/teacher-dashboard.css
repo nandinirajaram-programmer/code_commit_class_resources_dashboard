@@ -1,0 +1,122 @@
+.page-heading {
+  margin-bottom: 1.5rem;
+}
+
+.page-heading h1 {
+  color: #1e3a5f;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  margin: 0.25rem 0 0.6rem;
+}
+
+.page-heading p {
+  color: #64748b;
+  margin: 0;
+}
+
+.page-heading .eyebrow {
+  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+}
+
+h2 {
+  color: #1e3a5f;
+  font-size: 1.15rem;
+  margin: 0 0 1rem;
+}
+
+.form-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 1.25rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.form-field label {
+  font-weight: 600;
+}
+
+.form-field input,
+.form-field select {
+  max-width: 100%;
+  width: 100%;
+}
+
+.file-field {
+  grid-column: 1 / -1;
+}
+
+.message {
+  color: #15803d;
+  font-weight: 600;
+  margin: 1rem 0 0;
+}
+
+.error-message,
+.state-message.error-message {
+  color: #b91c1c;
+}
+
+.section-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.section-heading h2 {
+  margin: 0;
+}
+
+.secondary-button {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #cbd5e1;
+}
+
+.danger-button {
+  background: #b91c1c;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.table-scroll {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.state-message {
+  color: #64748b;
+  padding: 1rem 0;
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .file-field {
+    grid-column: auto;
+  }
+}

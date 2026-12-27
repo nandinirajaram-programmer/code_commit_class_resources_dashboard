@@ -1,0 +1,54 @@
+.page-heading {
+  margin-bottom: 1.5rem;
+}
+
+.page-heading h1 {
+  color: #1e3a5f;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  margin: 0.25rem 0 0.6rem;
+}
+
+.page-heading p {
+  color: #64748b;
+  margin: 0;
+}
+
+.page-heading .eyebrow {
+  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.search-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.search-input {
+  margin-bottom: 1.25rem;
+  max-width: 28rem;
+  width: 100%;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.state-message {
+  color: #64748b;
+  padding: 1rem 0;
+}
+
+.error-message {
+  color: #b91c1c;
+}

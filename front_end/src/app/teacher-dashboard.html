@@ -1,0 +1,118 @@
+<section class="page-heading">
+  <p class="eyebrow">Teacher workspace</p>
+  <h1>Manage class resources</h1>
+  <p>Upload learning materials and manage resources already shared with students.</p>
+</section>
+
+<section class="panel upload-panel">
+  <h2>Upload a resource</h2>
+  <form #resourceForm="ngForm" (ngSubmit)="uploadResource()">
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="resource-title">Resource title</label>
+        <input
+          id="resource-title"
+          type="text"
+          name="title"
+          placeholder="Enter resource title"
+          [(ngModel)]="title"
+          required
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="resource-category">Category</label>
+        <select
+          id="resource-category"
+          name="category"
+          [(ngModel)]="category"
+          required
+        >
+          <option value="">Select category</option>
+          <option value="Assignment">Assignment</option>
+          <option value="PPT">PPT</option>
+          <option value="Notebook">Notebook</option>
+          <option value="Project">Project</option>
+        </select>
+      </div>
+
+      <div class="form-field file-field">
+        <label for="resource-file">File</label>
+        <input
+          id="resource-file"
+          #fileInput
+          type="file"
+          accept=".pdf,.ppt,.pptx,.ipynb"
+          required
+          (change)="onFileSelected($event)"
+        />
+      </div>
+    </div>
+
+    <button type="submit" [disabled]="isUploading || resourceForm.invalid || !selectedFile">
+      {{ isUploading ? 'Uploading...' : 'Upload resource' }}
+    </button>
+  </form>
+
+  @if (message) {
+    <p
+      class="message"
+      [class.error-message]="messageIsError"
+      [attr.role]="messageIsError ? 'alert' : 'status'"
+    >
+      {{ message }}
+    </p>
+  }
+</section>
+
+<section class="panel resources-panel">
+  <div class="section-heading">
+    <h2>Uploaded resources</h2>
+    <button type="button" class="secondary-button" (click)="loadResources()" [disabled]="isLoading">
+      Refresh
+    </button>
+  </div>
+
+  @if (isLoading) {
+    <p class="state-message" role="status">Loading resources...</p>
+  } @else if (loadError) {
+    <div class="state-message error-message" role="alert">
+      <p>Unable to load uploaded resources. Check that the resources API is available.</p>
+      <button type="button" (click)="loadResources()">Try again</button>
+    </div>
+  } @else if (resources.length === 0) {
+    <p class="state-message">No uploaded resources.</p>
+  } @else {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Resource name</th>
+            <th scope="col">Category</th>
+            <th scope="col">Uploaded date</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (resource of resources; track resource.key) {
+            <tr>
+              <td>{{ resource.title || resource.filename }}</td>
+              <td>{{ resource.category || '-' }}</td>
+              <td>{{ resource.uploaded_date || '-' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="danger-button"
+                  [disabled]="!resource.key"
+                  (click)="deleteResource(resource)"
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -1,0 +1,56 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.site-header {
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0.9rem max(1.25rem, calc((100vw - 1120px) / 2));
+}
+
+.brand {
+  color: #1e3a5f;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+}
+
+nav a {
+  border-radius: 0.4rem;
+  color: #475569;
+  padding: 0.55rem 0.8rem;
+  text-decoration: none;
+}
+
+nav a:hover,
+nav a.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.page-shell {
+  margin: 0 auto;
+  max-width: 1120px;
+  padding: 2rem 1.25rem;
+}
+
+@media (max-width: 520px) {
+  .site-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .page-shell {
+    padding-top: 1.25rem;
+  }
+}
