@@ -1,0 +1,9 @@
+{
+  "name": "class-resources-dashboard",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist/class-resources-dashboard/browser"
+  },
+  "spa_fallback": "/index.html"
+}

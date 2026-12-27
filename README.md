@@ -23,7 +23,7 @@ npm run build
 ## Deploy with AWS Amplify
 
 Connect the repository and deploy the desired branch in AWS Amplify. Amplify
-uses `amplify.yml` to install dependencies, build the Angular app, publish
+uses `amplify.jsonc` to install dependencies, build the Angular app, publish
 `dist/class-resources-dashboard/browser`, and route client-side URLs such as
 `/teacher` to the Angular app.
 
