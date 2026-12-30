@@ -4,55 +4,100 @@
   <p>Upload learning materials and manage resources already shared with students.</p>
 </section>
 
+@if (!isAuthReady) {
+  <section class="panel" aria-live="polite">
+    <p class="state-message">Checking teacher sign-in...</p>
+  </section>
+} @else if (!isAuthenticated) {
+  <section class="panel sign-in-panel">
+    <div>
+      <h2>Teacher sign-in required</h2>
+      <p>Sign in with the Cognito account in the Teachers group to upload or delete resources.</p>
+    </div>
+    <button type="button" (click)="signIn()">Sign in with Cognito</button>
+  </section>
+} @else {
+  <section class="panel sign-in-panel">
+    <p>You are signed in as a teacher.</p>
+    <button type="button" class="secondary-button" (click)="signOut()">Sign out</button>
+  </section>
+}
+
 <section class="panel upload-panel">
   <h2>Upload a resource</h2>
-  <form #resourceForm="ngForm" (ngSubmit)="uploadResource()">
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="resource-title">Resource title</label>
-        <input
-          id="resource-title"
-          type="text"
-          name="title"
-          placeholder="Enter resource title"
-          [(ngModel)]="title"
-          required
-        />
+  @if (!isAuthenticated) {
+    <p class="state-message">Sign in with the Teachers account to upload resources.</p>
+  } @else {
+    <form #resourceForm="ngForm" (ngSubmit)="uploadResource()">
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="resource-title">Resource title</label>
+          <input
+            id="resource-title"
+            type="text"
+            name="title"
+            placeholder="Enter resource title"
+            [(ngModel)]="title"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="resource-category">Category</label>
+          <select
+            id="resource-category"
+            name="category"
+            [(ngModel)]="category"
+            required
+          >
+            <option value="">Select category</option>
+            <option value="Assignment">Assignment</option>
+            <option value="PPT">PPT</option>
+            <option value="Notebook">Notebook</option>
+            <option value="Project">Project</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="class-date">Class date</label>
+          <input
+            id="class-date"
+            type="date"
+            name="classDate"
+            [(ngModel)]="classDate"
+            required
+          />
+        </div>
+
+        <div class="form-field file-field">
+          <label for="resource-file">File or files</label>
+          <input
+            id="resource-file"
+            #fileInput
+            type="file"
+            accept=".csv,.pdf,.ppt,.pptx,.ipynb,.zip"
+            multiple
+            required
+            (change)="onFileSelected($event)"
+          />
+          <small>
+            One selected file uploads as-is. Multiple selected files are automatically combined
+            into one ZIP.
+          </small>
+          @if (selectedFiles.length) {
+            <small>{{ selectedFiles.length }} file(s) selected</small>
+          }
+        </div>
       </div>
 
-      <div class="form-field">
-        <label for="resource-category">Category</label>
-        <select
-          id="resource-category"
-          name="category"
-          [(ngModel)]="category"
-          required
-        >
-          <option value="">Select category</option>
-          <option value="Assignment">Assignment</option>
-          <option value="PPT">PPT</option>
-          <option value="Notebook">Notebook</option>
-          <option value="Project">Project</option>
-        </select>
-      </div>
-
-      <div class="form-field file-field">
-        <label for="resource-file">File</label>
-        <input
-          id="resource-file"
-          #fileInput
-          type="file"
-          accept=".pdf,.ppt,.pptx,.ipynb"
-          required
-          (change)="onFileSelected($event)"
-        />
-      </div>
-    </div>
-
-    <button type="submit" [disabled]="isUploading || resourceForm.invalid || !selectedFile">
-      {{ isUploading ? 'Uploading...' : 'Upload resource' }}
-    </button>
-  </form>
+      <button
+        type="submit"
+        [disabled]="isUploading || resourceForm.invalid || !selectedFiles.length"
+      >
+        {{ isUploading ? 'Uploading...' : 'Upload resource' }}
+      </button>
+    </form>
+  }
 
   @if (message) {
     <p
@@ -89,6 +134,7 @@
           <tr>
             <th scope="col">Resource name</th>
             <th scope="col">Category</th>
+            <th scope="col">Class date</th>
             <th scope="col">Uploaded date</th>
             <th scope="col">Action</th>
           </tr>
@@ -98,6 +144,7 @@
             <tr>
               <td>{{ resource.title || resource.filename }}</td>
               <td>{{ resource.category || '-' }}</td>
+              <td>{{ resource.class_date || '-' }}</td>
               <td>{{ resource.uploaded_date || '-' }}</td>
               <td>
                 <button

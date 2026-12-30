@@ -35,6 +35,23 @@ h2 {
   margin: 0 0 1rem;
 }
 
+.sign-in-panel {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.sign-in-panel h2,
+.sign-in-panel p {
+  margin: 0;
+}
+
+.sign-in-panel p {
+  color: #64748b;
+}
+
 .form-grid {
   display: grid;
   gap: 1rem;
@@ -50,6 +67,10 @@ h2 {
 
 .form-field label {
   font-weight: 600;
+}
+
+.form-field small {
+  color: #64748b;
 }
 
 .form-field input,

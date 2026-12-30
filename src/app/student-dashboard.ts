@@ -24,7 +24,13 @@ export class StudentDashboard implements OnInit {
     }
 
     return this.resources.filter((resource) =>
-      [resource.title, resource.filename, resource.category, resource.uploaded_date]
+      [
+        resource.title,
+        resource.filename,
+        resource.category,
+        resource.class_date,
+        resource.uploaded_date,
+      ]
         .filter((value): value is string => Boolean(value))
         .some((value) => value.toLowerCase().includes(query)),
     );

@@ -1,24 +1,73 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { Resource } from './resource';
+
+interface UploadInstructions {
+  url: string;
+  fields: Record<string, string>;
+}
+
+interface CreateUploadResponse {
+  resourceId: string;
+  upload: UploadInstructions;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ResourceApiService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://127.0.0.1:8000';
+  private readonly apiUrl = 'https://01vbe2pmx9.execute-api.ap-south-1.amazonaws.com/prod';
 
   getResources(): Observable<Resource[]> {
     return this.http.get<Resource[]>(`${this.apiUrl}/resources`);
   }
 
-  uploadResource(formData: FormData): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/upload`, formData);
+  uploadResource(
+    title: string,
+    category: string,
+    classDate: string,
+    file: File,
+    accessToken: string,
+  ): Observable<Resource> {
+    return this.http
+      .post<CreateUploadResponse>(
+        `${this.apiUrl}/uploads`,
+        {
+          title,
+          category,
+          classDate,
+          filename: file.name,
+          contentType: file.type,
+          fileSize: file.size,
+        },
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      )
+      .pipe(
+        switchMap(({ resourceId, upload }) => {
+          const formData = new FormData();
+          for (const [key, value] of Object.entries(upload.fields)) {
+            formData.append(key, value);
+          }
+          formData.append('file', file, file.name);
+          return this.http
+            .post(upload.url, formData, { responseType: 'text' })
+            .pipe(
+              switchMap(() =>
+                this.http.post<Resource>(
+                  `${this.apiUrl}/resources/${encodeURIComponent(resourceId)}/complete`,
+                  {},
+                  { headers: { Authorization: `Bearer ${accessToken}` } },
+                ),
+              ),
+            );
+        }),
+      );
   }
 
-  deleteResource(key: string): Observable<void> {
+  deleteResource(key: string, accessToken: string): Observable<void> {
     return this.http.delete<void>(
       `${this.apiUrl}/resources/${encodeURIComponent(key)}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
     );
   }
 }

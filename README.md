@@ -27,7 +27,37 @@ uses `amplify.jsonc` to install dependencies, build the Angular app, publish
 `dist/class-resources-dashboard/browser`, and route client-side URLs such as
 `/teacher` to the Angular app.
 
-The resources API base URL is currently `http://127.0.0.1:8000`, configured in
-`src/app/resource-api.service.ts`. Update it to the deployed API URL when a
-backend is available. The current repository does not include a backend or a
-download endpoint, so student downloads are disabled until that API is added.
+The resources API base URL is configured in `src/app/resource-api.service.ts`
+and points to the deployed API Gateway. Student downloads remain disabled in
+the frontend until the download endpoint is connected.
+
+## Teacher sign-in and uploads
+
+The Teacher dashboard signs in with Cognito using OAuth authorization code
+grant with PKCE. The app client must be a public client with no client secret,
+authorization code grant enabled, and the `openid` scope allowed.
+
+In the Cognito user pool app client, add these callback URLs:
+
+- `http://localhost:4200/teacher`
+- `https://class-resources-dashboard-angular.amplify.app/teacher`
+
+Add these sign-out URLs:
+
+- `http://localhost:4200/student`
+- `https://class-resources-dashboard-angular.amplify.app/student`
+
+The dashboard creates a ZIP in the browser when multiple files are selected.
+A single selected file is uploaded without being zipped. Supported types are
+CSV, PDF, PowerPoint, notebooks, and ZIP, up to 25 MiB. The teacher selects
+the class date in the date picker; it is stored separately from upload date.
+
+Configure API Gateway CORS to allow the two app origins above, methods `GET`,
+`POST`, and `DELETE`, and headers `authorization` and `content-type`. Configure
+the S3 bucket CORS to allow those origins, method `POST`, and header `*`; the
+bucket must remain private. Lambda's `TEACHERS_GROUP` must be exactly
+`Teachers`.
+
+The Lambda upload endpoint creates short-lived S3 form fields, the browser
+posts the file directly to S3, then calls the Lambda completion endpoint. The
+S3 bucket CORS configuration is required for browser uploads.

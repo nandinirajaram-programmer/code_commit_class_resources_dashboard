@@ -33,6 +33,7 @@
           <tr>
             <th scope="col">Resource name</th>
             <th scope="col">Category</th>
+            <th scope="col">Class date</th>
             <th scope="col">Uploaded date</th>
             <th scope="col">Action</th>
           </tr>
@@ -42,6 +43,7 @@
             <tr>
               <td>{{ resource.title || resource.filename }}</td>
               <td>{{ resource.category || '-' }}</td>
+              <td>{{ resource.class_date || '-' }}</td>
               <td>{{ resource.uploaded_date || '-' }}</td>
               <td>
                 <button
