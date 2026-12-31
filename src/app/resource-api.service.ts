@@ -30,6 +30,7 @@ export class ResourceApiService {
 
   uploadResource(
     title: string,
+    description: string,
     category: string,
     classDate: string,
     file: File,
@@ -40,6 +41,7 @@ export class ResourceApiService {
         `${this.apiUrl}/uploads`,
         {
           title,
+          description,
           category,
           classDate,
           filename: file.name,

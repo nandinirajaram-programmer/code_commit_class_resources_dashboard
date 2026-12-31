@@ -28,6 +28,7 @@ export class StudentDashboard implements OnInit {
     return this.resources.filter((resource) =>
       [
         resource.title,
+        resource.description,
         resource.filename,
         resource.category,
         resource.class_date,

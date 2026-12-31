@@ -37,6 +37,7 @@
         <thead>
           <tr>
             <th scope="col">Resource name</th>
+            <th scope="col">Resource description</th>
             <th scope="col">Category</th>
             <th scope="col">Class date</th>
             <th scope="col">Uploaded date</th>
@@ -47,6 +48,7 @@
           @for (resource of filteredResources; track resource.key) {
             <tr>
               <td>{{ resource.title || resource.filename }}</td>
+              <td>{{ resource.description || '-' }}</td>
               <td>{{ resource.category || '-' }}</td>
               <td>{{ resource.class_date || '-' }}</td>
               <td>{{ resource.uploaded_date || '-' }}</td>

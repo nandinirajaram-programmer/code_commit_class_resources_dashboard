@@ -75,6 +75,7 @@ class LambdaHandlerTests(unittest.TestCase):
     def test_upload_accepts_zip_and_saves_the_selected_class_date(self):
         body = {
             "title": "Class materials",
+            "description": "  Supplemental class materials  ",
             "category": "Assignment",
             "classDate": "2026-12-27",
             "filename": "class-materials.zip",
@@ -109,6 +110,10 @@ class LambdaHandlerTests(unittest.TestCase):
 
         self.assertEqual(response["statusCode"], 201)
         self.assertEqual(put_item.call_args.kwargs["Item"]["classDate"], "2026-12-27")
+        self.assertEqual(
+            put_item.call_args.kwargs["Item"]["description"],
+            "Supplemental class materials",
+        )
 
     def test_upload_accepts_csv_files(self):
         body = {
@@ -147,6 +152,7 @@ class LambdaHandlerTests(unittest.TestCase):
 
         self.assertEqual(response["statusCode"], 201)
         self.assertEqual(put_item.call_args.kwargs["Item"]["contentType"], "text/csv")
+        self.assertEqual(put_item.call_args.kwargs["Item"]["description"], "")
 
     def test_upload_accepts_all_configured_categories_and_rejects_old_categories(self):
         categories = (
@@ -321,6 +327,7 @@ class LambdaHandlerTests(unittest.TestCase):
             "resourceId": "resource-1",
             "filename": "lesson.pdf",
             "title": "Lesson",
+            "description": "Read before class",
             "category": "Assignment",
             "uploadedAt": "2026-12-28T10:00:00Z",
             "classDate": "2026-12-27",
@@ -349,6 +356,7 @@ class LambdaHandlerTests(unittest.TestCase):
                     "key": "resource-1",
                     "filename": "lesson.pdf",
                     "title": "Lesson",
+                    "description": "Read before class",
                     "category": "Assignment",
                     "uploaded_date": "2026-12-28",
                     "class_date": "2026-12-27",

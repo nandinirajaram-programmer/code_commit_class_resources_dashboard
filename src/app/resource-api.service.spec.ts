@@ -48,7 +48,14 @@ describe('ResourceApiService', () => {
   it('creates metadata, posts the file to S3, then completes the upload', async () => {
     const file = new File(['csv-data'], 'students.csv', { type: 'text/csv' });
     const resultPromise = firstValueFrom(
-      service.uploadResource('Class data', 'Project', '2026-12-12', file, 'teacher-token'),
+      service.uploadResource(
+        'Class data',
+        'Student data from the lesson',
+        'Project',
+        '2026-12-12',
+        file,
+        'teacher-token',
+      ),
     );
 
     const createRequest = httpTesting.expectOne(
@@ -58,6 +65,7 @@ describe('ResourceApiService', () => {
     expect(createRequest.request.headers.get('Authorization')).toBe('Bearer teacher-token');
     expect(createRequest.request.body).toEqual({
       title: 'Class data',
+      description: 'Student data from the lesson',
       category: 'Project',
       classDate: '2026-12-12',
       filename: 'students.csv',
@@ -89,13 +97,18 @@ describe('ResourceApiService', () => {
       key: 'resource-123',
       filename: 'students.csv',
       title: 'Class data',
+      description: 'Student data from the lesson',
       category: 'Project',
       class_date: '2026-12-12',
       uploaded_date: '2026-12-30',
     });
 
     await expectAsync(resultPromise).toBeResolvedTo(
-      jasmine.objectContaining({ key: 'resource-123', class_date: '2026-12-12' }),
+      jasmine.objectContaining({
+        key: 'resource-123',
+        class_date: '2026-12-12',
+        description: 'Student data from the lesson',
+      }),
     );
   });
 });

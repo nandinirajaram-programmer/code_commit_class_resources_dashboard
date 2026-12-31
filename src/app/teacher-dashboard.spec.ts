@@ -34,6 +34,7 @@ describe('TeacherDashboard', () => {
 
     const component = fixture.componentInstance;
     component.title = 'Class 1 project data';
+    component.description = 'Project data for the class';
     component.category = 'Project';
     component.classDate = '2026-12-12';
     component.selectedFiles = [
@@ -44,7 +45,8 @@ describe('TeacherDashboard', () => {
     await component.uploadResource();
 
     expect(uploadResource).toHaveBeenCalled();
-    const uploadedFile = uploadResource.calls.mostRecent().args[3] as File;
+    expect(uploadResource.calls.mostRecent().args[1]).toBe('Project data for the class');
+    const uploadedFile = uploadResource.calls.mostRecent().args[4] as File;
     expect(uploadedFile.name).toBe('Class 1 project data.zip');
     expect(uploadedFile.type).toBe('application/zip');
 

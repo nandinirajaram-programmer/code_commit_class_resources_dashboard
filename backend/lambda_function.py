@@ -189,6 +189,7 @@ def _resource_response(item: dict) -> dict:
         "key": item["resourceId"],
         "filename": item["filename"],
         "title": item["title"],
+        "description": item.get("description", ""),
         "category": item["category"],
         "uploaded_date": item["uploadedAt"][:10],
         "class_date": item.get("classDate", item["uploadedAt"][:10]),
@@ -199,6 +200,12 @@ def _create_upload(event: dict) -> dict:
     subject = _require_teacher(event)
     body = _body(event)
     title = _required_string(body, "title", 120)
+    description = body.get("description", "")
+    if not isinstance(description, str):
+        raise ApiError(400, "'description' must be a string.")
+    description = description.strip()
+    if len(description) > 500:
+        raise ApiError(400, "'description' must be 500 characters or fewer.")
     category = _required_string(body, "category", 40)
     if category not in ALLOWED_CATEGORIES:
         raise ApiError(
@@ -229,6 +236,7 @@ def _create_upload(event: dict) -> dict:
             "uploadedAt": uploaded_at,
             "classDate": class_date,
             "title": title,
+            "description": description,
             "category": category,
             "filename": filename,
             "contentType": content_type,

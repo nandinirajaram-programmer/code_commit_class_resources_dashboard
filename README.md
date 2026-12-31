@@ -51,6 +51,8 @@ The dashboard creates a ZIP in the browser when multiple files are selected.
 A single selected file is uploaded without being zipped. Supported types are
 CSV, PDF, PowerPoint, notebooks, and ZIP, up to 25 MiB. The teacher selects
 the class date in the date picker; it is stored separately from upload date.
+Teachers may add an optional description of up to 500 characters to each
+resource; descriptions appear in both dashboards.
 
 Configure API Gateway CORS to allow the two app origins above, methods `GET`,
 `POST`, and `DELETE`, and headers `authorization` and `content-type`. Configure

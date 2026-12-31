@@ -30,6 +30,7 @@ export class TeacherDashboard implements OnInit {
 
   resources: Resource[] = [];
   title = '';
+  description = '';
   category = '';
   classDate = '';
   selectedFiles: File[] = [];
@@ -113,6 +114,7 @@ export class TeacherDashboard implements OnInit {
       await firstValueFrom(
         this.resourceApi.uploadResource(
           title,
+          this.description.trim(),
           this.category,
           this.classDate,
           uploadFile,
@@ -181,6 +183,7 @@ export class TeacherDashboard implements OnInit {
 
   private resetForm(): void {
     this.title = '';
+    this.description = '';
     this.category = '';
     this.classDate = '';
     this.selectedFiles = [];
