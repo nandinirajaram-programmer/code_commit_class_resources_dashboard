@@ -148,6 +148,56 @@ class LambdaHandlerTests(unittest.TestCase):
         self.assertEqual(response["statusCode"], 201)
         self.assertEqual(put_item.call_args.kwargs["Item"]["contentType"], "text/csv")
 
+    def test_upload_accepts_all_configured_categories_and_rejects_old_categories(self):
+        categories = (
+            "Class Resource",
+            "Assignment",
+            "Project",
+            "Additional Resource",
+        )
+        for category in categories:
+            with self.subTest(category=category):
+                body = {
+                    "title": "Class materials",
+                    "category": category,
+                    "classDate": "2026-12-27",
+                    "filename": "class-materials.zip",
+                    "contentType": "application/zip",
+                    "fileSize": 100,
+                }
+                event = {
+                    "routeKey": "POST /uploads",
+                    "requestContext": {
+                        "http": {"method": "POST"},
+                        "authorizer": {
+                            "jwt": {
+                                "claims": {
+                                    "sub": "teacher-sub",
+                                    "cognito:groups": '["Teachers"]',
+                                }
+                            }
+                        },
+                    },
+                    "body": json.dumps(body),
+                }
+
+                with (
+                    patch.object(lambda_function.table, "put_item"),
+                    patch.object(
+                        lambda_function.s3,
+                        "generate_presigned_post",
+                        return_value={"url": "https://s3.example", "fields": {}},
+                    ),
+                ):
+                    response = lambda_function.lambda_handler(event, None)
+
+                self.assertEqual(response["statusCode"], 201)
+
+        body["category"] = "PPT"
+        event["body"] = json.dumps(body)
+        response = lambda_function.lambda_handler(event, None)
+        self.assertEqual(response["statusCode"], 400)
+
     def test_upload_rejects_an_invalid_class_date(self):
         body = {
             "title": "Class materials",

@@ -43,7 +43,12 @@ CONTENT_TYPES_BY_EXTENSION = {
     ".ipynb": {"application/json", "application/x-ipynb+json"},
     ".zip": {"application/zip", "application/x-zip-compressed"},
 }
-ALLOWED_CATEGORIES = {"Assignment", "PPT", "Notebook", "Project"}
+ALLOWED_CATEGORIES = {
+    "Class Resource",
+    "Assignment",
+    "Project",
+    "Additional Resource",
+}
 
 
 class ApiError(Exception):
@@ -196,7 +201,10 @@ def _create_upload(event: dict) -> dict:
     title = _required_string(body, "title", 120)
     category = _required_string(body, "category", 40)
     if category not in ALLOWED_CATEGORIES:
-        raise ApiError(400, "Category must be Assignment, PPT, Notebook, or Project.")
+        raise ApiError(
+            400,
+            "Category must be Class Resource, Assignment, Project, or Additional Resource.",
+        )
     class_date = _required_class_date(body)
 
     filename = _normalize_filename(_required_string(body, "filename", 255))
