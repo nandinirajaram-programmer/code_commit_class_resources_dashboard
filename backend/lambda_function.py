@@ -21,6 +21,7 @@ TABLE_NAME = os.environ["TABLE_NAME"]
 INDEX_NAME = os.environ["INDEX_NAME"]
 CLASS_ID = os.environ["CLASS_ID"]
 TEACHERS_GROUP = os.environ.get("TEACHERS_GROUP", "Teachers")
+STUDENTS_GROUP = os.environ.get("STUDENTS_GROUP", "Students")
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", "26214400"))
 UPLOAD_URL_TTL_SECONDS = 300
 DOWNLOAD_URL_TTL_SECONDS = 300
@@ -113,7 +114,7 @@ def _claims(event: dict) -> dict:
     )
 
 
-def _require_teacher(event: dict) -> str:
+def _require_groups(event: dict, allowed_groups: set[str], message: str) -> str:
     claims = _claims(event)
     groups = claims.get("cognito:groups", [])
     if isinstance(groups, str):
@@ -132,17 +133,31 @@ def _require_teacher(event: dict) -> str:
                 if isinstance(decoded_groups, list)
                 else [decoded_groups]
             )
-    if TEACHERS_GROUP not in groups:
+    elif not isinstance(groups, list):
+        groups = []
+    if not allowed_groups.intersection(groups):
         LOGGER.warning(
-            "Teacher access denied: expected group %r; received cognito:groups=%r.",
-            TEACHERS_GROUP,
+            "Access denied: expected one of %r; received cognito:groups=%r.",
+            sorted(allowed_groups),
             groups,
         )
-        raise ApiError(403, "Teacher group membership is required.")
+        raise ApiError(403, message)
     subject = claims.get("sub")
     if not subject:
         raise ApiError(401, "A valid Cognito user identity is required.")
     return subject
+
+
+def _require_teacher(event: dict) -> str:
+    return _require_groups(event, {TEACHERS_GROUP}, "Teacher group membership is required.")
+
+
+def _require_resource_viewer(event: dict) -> str:
+    return _require_groups(
+        event,
+        {STUDENTS_GROUP, TEACHERS_GROUP},
+        "Student or teacher group membership is required.",
+    )
 
 
 def _required_string(body: dict, name: str, max_length: int) -> str:
@@ -331,7 +346,8 @@ def _complete_upload(event: dict) -> dict:
     return _response(200, _resource_response(item))
 
 
-def _list_resources() -> dict:
+def _list_resources(event: dict) -> dict:
+    _require_resource_viewer(event)
     resources = []
     query_args = {
         "IndexName": INDEX_NAME,
@@ -351,6 +367,7 @@ def _list_resources() -> dict:
 
 
 def _create_download_url(event: dict) -> dict:
+    _require_resource_viewer(event)
     resource_id = event.get("pathParameters", {}).get("resourceId")
     if not resource_id:
         raise ApiError(400, "resourceId is required.")
@@ -396,7 +413,7 @@ def lambda_handler(event: dict, _context: object) -> dict:
         if method == "OPTIONS":
             return _cors_response(event, _response(204))
         if route_key == "GET /resources":
-            return _cors_response(event, _list_resources())
+            return _cors_response(event, _list_resources(event))
         if route_key == "POST /uploads":
             return _cors_response(event, _create_upload(event))
         if route_key == "POST /resources/{resourceId}/complete":

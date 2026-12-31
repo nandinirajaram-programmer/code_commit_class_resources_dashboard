@@ -1,0 +1,56 @@
+:host {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 55vh;
+}
+
+.login-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  box-shadow: 0 1rem 2.5rem rgb(30 58 95 / 10%);
+  max-width: 28rem;
+  padding: 2rem;
+  text-align: center;
+  width: 100%;
+}
+
+.eyebrow {
+  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+h1 {
+  color: #1e3a5f;
+  margin: 0.5rem 0;
+}
+
+.login-description {
+  color: #64748b;
+  margin: 0 0 1.5rem;
+}
+
+.login-options {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.teacher-login {
+  background: #fff;
+  border: 1px solid #2563eb;
+  color: #1d4ed8;
+}
+
+.teacher-login:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.login-error {
+  color: #b91c1c;
+  margin: 1rem 0 0;
+}

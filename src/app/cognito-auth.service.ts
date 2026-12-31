@@ -4,12 +4,21 @@ const COGNITO_DOMAIN = 'https://ap-south-1zrvtv3ais.auth.ap-south-1.amazoncognit
 const CLIENT_ID = '3lcjmob4d0f9fd831c2g5b3n7h';
 const ACCESS_TOKEN_KEY = 'class-resources.access-token';
 const TOKEN_EXPIRY_KEY = 'class-resources.access-token-expiry';
+const AUTH_ROLE_KEY = 'class-resources.auth-role';
+const PENDING_ROLE_KEY = 'class-resources.pending-auth-role';
 const STATE_KEY = 'class-resources.oauth-state';
 const VERIFIER_KEY = 'class-resources.pkce-verifier';
+const GROUP_BY_ROLE = {
+  student: 'Students',
+  teacher: 'Teachers',
+} as const;
+
+export type UserRole = keyof typeof GROUP_BY_ROLE;
 
 interface CognitoTokenResponse {
   access_token?: string;
   expires_in?: number;
+  id_token?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -24,45 +33,58 @@ export class CognitoAuthService {
     return token;
   }
 
-  async beginSignIn(): Promise<void> {
+  async beginSignIn(role: UserRole): Promise<void> {
     const state = this.randomBase64Url(32);
     const verifier = this.randomBase64Url(64);
     sessionStorage.setItem(STATE_KEY, state);
     sessionStorage.setItem(VERIFIER_KEY, verifier);
+    sessionStorage.setItem(PENDING_ROLE_KEY, role);
 
     const challenge = await this.sha256Base64Url(verifier);
     const authorizeUrl = new URL(`${COGNITO_DOMAIN}/oauth2/authorize`);
     authorizeUrl.search = new URLSearchParams({
       response_type: 'code',
       client_id: CLIENT_ID,
-      redirect_uri: this.teacherCallbackUrl(),
+      redirect_uri: this.callbackUrl(role),
       scope: 'openid',
       state,
       code_challenge: challenge,
       code_challenge_method: 'S256',
+      prompt: 'login',
     }).toString();
     window.location.assign(authorizeUrl.toString());
   }
 
-  async completeSignIn(): Promise<void> {
+  async completeSignIn(expectedRole: UserRole): Promise<boolean> {
     const params = new URLSearchParams(window.location.search);
     const oauthError = params.get('error');
     const code = params.get('code');
     if (!oauthError && !code) {
-      return;
+      return (
+        this.getAccessToken() !== null &&
+        sessionStorage.getItem(AUTH_ROLE_KEY) === expectedRole
+      );
     }
 
     const responseState = params.get('state');
     const savedState = sessionStorage.getItem(STATE_KEY);
     const verifier = sessionStorage.getItem(VERIFIER_KEY);
+    const pendingRole = sessionStorage.getItem(PENDING_ROLE_KEY);
     window.history.replaceState({}, document.title, window.location.pathname);
     sessionStorage.removeItem(STATE_KEY);
     sessionStorage.removeItem(VERIFIER_KEY);
+    sessionStorage.removeItem(PENDING_ROLE_KEY);
 
     if (oauthError) {
       throw new Error('Cognito sign-in was not completed. Please try again.');
     }
-    if (!code || !responseState || responseState !== savedState || !verifier) {
+    if (
+      !code ||
+      !responseState ||
+      responseState !== savedState ||
+      !verifier ||
+      pendingRole !== expectedRole
+    ) {
       throw new Error('The Cognito sign-in response could not be verified. Please sign in again.');
     }
 
@@ -73,7 +95,7 @@ export class CognitoAuthService {
         grant_type: 'authorization_code',
         client_id: CLIENT_ID,
         code,
-        redirect_uri: this.teacherCallbackUrl(),
+        redirect_uri: this.callbackUrl(expectedRole),
         code_verifier: verifier,
       }),
     });
@@ -82,14 +104,25 @@ export class CognitoAuthService {
     }
 
     const tokens = (await response.json()) as CognitoTokenResponse;
-    if (!tokens.access_token || !tokens.expires_in || tokens.expires_in <= 0) {
+    if (
+      !tokens.access_token ||
+      !tokens.id_token ||
+      !tokens.expires_in ||
+      tokens.expires_in <= 0
+    ) {
       throw new Error('Cognito returned an incomplete sign-in response. Please try again.');
     }
+    if (!this.tokenHasGroup(tokens.id_token, GROUP_BY_ROLE[expectedRole])) {
+      this.clearTokens();
+      throw new Error(`Your account must belong to the ${GROUP_BY_ROLE[expectedRole]} group.`);
+    }
     sessionStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
+    sessionStorage.setItem(AUTH_ROLE_KEY, expectedRole);
     sessionStorage.setItem(
       TOKEN_EXPIRY_KEY,
       String(Date.now() + tokens.expires_in * 1000),
     );
+    return true;
   }
 
   signOut(): void {
@@ -97,13 +130,28 @@ export class CognitoAuthService {
     const logoutUrl = new URL(`${COGNITO_DOMAIN}/logout`);
     logoutUrl.search = new URLSearchParams({
       client_id: CLIENT_ID,
-      logout_uri: `${window.location.origin}/student`,
+      logout_uri: `${window.location.origin}/`,
     }).toString();
     window.location.assign(logoutUrl.toString());
   }
 
-  private teacherCallbackUrl(): string {
-    return `${window.location.origin}/teacher`;
+  private callbackUrl(role: UserRole): string {
+    return `${window.location.origin}/${role}`;
+  }
+
+  private tokenHasGroup(token: string, requiredGroup: string): boolean {
+    const payload = token.split('.')[1];
+    if (!payload) {
+      return false;
+    }
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
+    const bytes = Uint8Array.from(decoded, (character) => character.charCodeAt(0));
+    const claims = JSON.parse(new TextDecoder().decode(bytes)) as {
+      'cognito:groups'?: unknown;
+    };
+    const groups = claims['cognito:groups'];
+    return Array.isArray(groups) && groups.includes(requiredGroup);
   }
 
   private randomBase64Url(byteLength: number): string {
@@ -127,5 +175,6 @@ export class CognitoAuthService {
   private clearTokens(): void {
     sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     sessionStorage.removeItem(TOKEN_EXPIRY_KEY);
+    sessionStorage.removeItem(AUTH_ROLE_KEY);
   }
 }

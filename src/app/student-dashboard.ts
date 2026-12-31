@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { CognitoAuthService } from './cognito-auth.service';
 import { Resource } from './resource';
 import { ResourceApiService } from './resource-api.service';
 
@@ -11,6 +12,7 @@ import { ResourceApiService } from './resource-api.service';
   styleUrl: './student-dashboard.css',
 })
 export class StudentDashboard implements OnInit {
+  private readonly cognitoAuth = inject(CognitoAuthService);
   private readonly resourceApi = inject(ResourceApiService);
 
   resources: Resource[] = [];
@@ -18,6 +20,9 @@ export class StudentDashboard implements OnInit {
   isLoading = true;
   loadError = false;
   downloadError = '';
+  authError = '';
+  isAuthReady = false;
+  isAuthenticated = false;
 
   get filteredResources(): Resource[] {
     const query = this.searchTerm.trim().toLowerCase();
@@ -40,14 +45,39 @@ export class StudentDashboard implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadResources();
+    void this.initialize();
+  }
+
+  private async initialize(): Promise<void> {
+    try {
+      this.isAuthenticated = await this.cognitoAuth.completeSignIn('student');
+      if (this.isAuthenticated) {
+        this.loadResources();
+      }
+    } catch (error) {
+      this.authError = error instanceof Error ? error.message : 'Unable to sign in.';
+    } finally {
+      this.isAuthReady = true;
+    }
+  }
+
+  returnToLogin(): void {
+    window.location.assign('/');
   }
 
   loadResources(): void {
+    const accessToken = this.cognitoAuth.getAccessToken();
+    if (!accessToken) {
+      this.isAuthenticated = false;
+      this.authError = 'Your student session expired. Sign in again to continue.';
+      this.isLoading = false;
+      return;
+    }
+
     this.isLoading = true;
     this.loadError = false;
 
-    this.resourceApi.getResources().subscribe({
+    this.resourceApi.getResources(accessToken).subscribe({
       next: (resources) => {
         this.resources = resources;
         this.isLoading = false;
@@ -61,8 +91,17 @@ export class StudentDashboard implements OnInit {
 
   async downloadResource(resource: Resource): Promise<void> {
     this.downloadError = '';
+    const accessToken = this.cognitoAuth.getAccessToken();
+    if (!accessToken) {
+      this.isAuthenticated = false;
+      this.authError = 'Your student session expired. Sign in again to continue.';
+      return;
+    }
+
     try {
-      const result = await firstValueFrom(this.resourceApi.getDownloadUrl(resource.key));
+      const result = await firstValueFrom(
+        this.resourceApi.getDownloadUrl(resource.key, accessToken),
+      );
       window.location.assign(result.url);
     } catch {
       this.downloadError = `Unable to download "${resource.title || resource.filename}".`;

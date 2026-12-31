@@ -11,8 +11,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200/` for the student dashboard or
-`http://localhost:4200/teacher` for the teacher dashboard.
+Open `http://localhost:4200/` to choose Student or Teacher login.
 
 ## Build
 
@@ -28,24 +27,32 @@ uses `amplify.jsonc` to install dependencies, build the Angular app, publish
 `/teacher` to the Angular app.
 
 The resources API base URL is configured in `src/app/resource-api.service.ts`
-and points to the deployed API Gateway. Student downloads remain disabled in
-the frontend until the download endpoint is connected.
+and points to the deployed API Gateway. Signed-in Students and Teachers can
+view resources and download files.
 
-## Teacher sign-in and uploads
+## Role-based sign-in and uploads
 
-The Teacher dashboard signs in with Cognito using OAuth authorization code
-grant with PKCE. The app client must be a public client with no client secret,
-authorization code grant enabled, and the `openid` scope allowed.
+Student and Teacher dashboards sign in with Cognito using OAuth authorization
+code grant with PKCE. The app client must be a public client with no client
+secret, authorization code grant enabled, and the `openid` scope allowed.
 
 In the Cognito user pool app client, add these callback URLs:
 
+- `http://localhost:4200/student`
 - `http://localhost:4200/teacher`
+- `https://class-resources-dashboard-angular.amplify.app/student`
 - `https://class-resources-dashboard-angular.amplify.app/teacher`
 
 Add these sign-out URLs:
 
+- `http://localhost:4200/`
 - `http://localhost:4200/student`
+- `https://class-resources-dashboard-angular.amplify.app/`
 - `https://class-resources-dashboard-angular.amplify.app/student`
+
+Add student accounts to the Cognito `Students` group and teacher accounts to
+the `Teachers` group. The login choice only accepts accounts in its matching
+group.
 
 The dashboard creates a ZIP in the browser when multiple files are selected.
 A single selected file is uploaded without being zipped. Supported types are
@@ -57,8 +64,10 @@ resource; descriptions appear in both dashboards.
 Configure API Gateway CORS to allow the two app origins above, methods `GET`,
 `POST`, and `DELETE`, and headers `authorization` and `content-type`. Configure
 the S3 bucket CORS to allow those origins, method `POST`, and header `*`; the
-bucket must remain private. Lambda's `TEACHERS_GROUP` must be exactly
-`Teachers`.
+bucket must remain private. Protect `GET /resources` and
+`GET /resources/{resourceId}/download-url` with the Cognito JWT authorizer.
+Lambda's `TEACHERS_GROUP` must be exactly `Teachers` and `STUDENTS_GROUP`
+must be exactly `Students`.
 
 The Lambda upload endpoint creates short-lived S3 form fields, the browser
 posts the file directly to S3, then calls the Lambda completion endpoint. The

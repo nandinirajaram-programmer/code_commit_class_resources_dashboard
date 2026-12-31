@@ -14,7 +14,7 @@ describe('TeacherDashboard', () => {
         {
           provide: CognitoAuthService,
           useValue: {
-            completeSignIn: async () => undefined,
+            completeSignIn: async () => true,
             getAccessToken: () => 'teacher-token',
           },
         },

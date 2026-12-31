@@ -18,13 +18,19 @@ export class ResourceApiService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = 'https://01vbe2pmx9.execute-api.ap-south-1.amazonaws.com/prod';
 
-  getResources(): Observable<Resource[]> {
-    return this.http.get<Resource[]>(`${this.apiUrl}/resources`);
+  getResources(accessToken: string): Observable<Resource[]> {
+    return this.http.get<Resource[]>(`${this.apiUrl}/resources`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
   }
 
-  getDownloadUrl(key: string): Observable<{ url: string; expiresIn: number }> {
+  getDownloadUrl(
+    key: string,
+    accessToken: string,
+  ): Observable<{ url: string; expiresIn: number }> {
     return this.http.get<{ url: string; expiresIn: number }>(
       `${this.apiUrl}/resources/${encodeURIComponent(key)}/download-url`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
     );
   }
 

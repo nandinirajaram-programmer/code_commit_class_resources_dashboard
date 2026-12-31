@@ -44,24 +44,25 @@ export class TeacherDashboard implements OnInit {
 
   ngOnInit(): void {
     void this.initialize();
-    this.loadResources();
   }
 
   private async initialize(): Promise<void> {
     try {
-      await this.cognitoAuth.completeSignIn();
+      this.isAuthenticated = await this.cognitoAuth.completeSignIn('teacher');
     } catch (error) {
       this.message = this.errorMessage(error, 'Unable to complete sign-in.');
       this.messageIsError = true;
     } finally {
-      this.isAuthenticated = this.cognitoAuth.getAccessToken() !== null;
       this.isAuthReady = true;
+      if (this.isAuthenticated) {
+        this.loadResources();
+      }
     }
   }
 
   async signIn(): Promise<void> {
     try {
-      await this.cognitoAuth.beginSignIn();
+      await this.cognitoAuth.beginSignIn('teacher');
     } catch (error) {
       this.message = this.errorMessage(error, 'Unable to start sign-in.');
       this.messageIsError = true;
@@ -166,10 +167,18 @@ export class TeacherDashboard implements OnInit {
   }
 
   loadResources(): void {
+    const accessToken = this.cognitoAuth.getAccessToken();
+    if (!accessToken) {
+      this.isAuthenticated = false;
+      this.loadError = true;
+      this.isLoading = false;
+      return;
+    }
+
     this.isLoading = true;
     this.loadError = false;
 
-    this.resourceApi.getResources().subscribe({
+    this.resourceApi.getResources(accessToken).subscribe({
       next: (resources) => {
         this.resources = resources;
         this.isLoading = false;

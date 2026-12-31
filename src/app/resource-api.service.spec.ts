@@ -25,15 +25,28 @@ describe('ResourceApiService', () => {
 
   afterEach(() => httpTesting.verify());
 
+  it('requests resources with the authenticated user token', async () => {
+    const resultPromise = firstValueFrom(service.getResources('student-token'));
+    const request = httpTesting.expectOne(
+      'https://01vbe2pmx9.execute-api.ap-south-1.amazonaws.com/prod/resources',
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer student-token');
+    request.flush([]);
+
+    await expectAsync(resultPromise).toBeResolvedTo([]);
+  });
+
   it('requests a presigned download URL for a resource', async () => {
     const resultPromise = firstValueFrom(
-      service.getDownloadUrl('resource 123'),
+      service.getDownloadUrl('resource 123', 'student-token'),
     );
 
     const request = httpTesting.expectOne(
       'https://01vbe2pmx9.execute-api.ap-south-1.amazonaws.com/prod/resources/resource%20123/download-url',
     );
     expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer student-token');
     request.flush({
       url: 'https://bucket.s3.amazonaws.com/resource',
       expiresIn: 300,

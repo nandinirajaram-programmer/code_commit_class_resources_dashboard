@@ -1,69 +1,83 @@
-<section class="page-heading">
-  <p class="eyebrow">Class library</p>
-  <h1>Learning resources</h1>
-  <p>Browse and search the materials shared with your class.</p>
-</section>
+@if (!isAuthReady) {
+  <section class="panel" aria-live="polite">
+    <p class="state-message">Checking student sign-in...</p>
+  </section>
+} @else if (!isAuthenticated) {
+  <section class="panel" aria-labelledby="student-login-title">
+    <h1 id="student-login-title">Student login required</h1>
+    @if (authError) {
+      <p class="error-message" role="alert">{{ authError }}</p>
+    }
+    <button type="button" (click)="returnToLogin()">Return to login</button>
+  </section>
+} @else {
+  <section class="page-heading">
+    <p class="eyebrow">Class library</p>
+    <h1>Learning resources</h1>
+    <p>Browse and search the materials shared with your class.</p>
+  </section>
 
-<section class="panel" aria-label="Learning resources">
-  <label class="search-label" for="resource-search">Search resources</label>
-  <input
-    id="resource-search"
-    class="search-input"
-    type="search"
-    name="search"
-    placeholder="Search by name or category"
-    [(ngModel)]="searchTerm"
-  />
+  <section class="panel" aria-label="Learning resources">
+    <label class="search-label" for="resource-search">Search resources</label>
+    <input
+      id="resource-search"
+      class="search-input"
+      type="search"
+      name="search"
+      placeholder="Search by name or category"
+      [(ngModel)]="searchTerm"
+    />
 
-  @if (isLoading) {
-    <p class="state-message" role="status">Loading resources...</p>
-  } @else if (loadError) {
-    <div class="state-message error-message" role="alert">
-      <p>Unable to load resources. Check that the resources API is available.</p>
-      <button type="button" (click)="loadResources()">Try again</button>
-    </div>
-  } @else if (filteredResources.length === 0) {
-    <p class="state-message">
-      {{ searchTerm ? 'No resources match your search.' : 'No resources are available yet.' }}
-    </p>
-  } @else {
-    @if (downloadError) {
+    @if (isLoading) {
+      <p class="state-message" role="status">Loading resources...</p>
+    } @else if (loadError) {
       <div class="state-message error-message" role="alert">
-        <p>{{ downloadError }}</p>
+        <p>Unable to load resources. Check that the resources API is available.</p>
+        <button type="button" (click)="loadResources()">Try again</button>
+      </div>
+    } @else if (filteredResources.length === 0) {
+      <p class="state-message">
+        {{ searchTerm ? 'No resources match your search.' : 'No resources are available yet.' }}
+      </p>
+    } @else {
+      @if (downloadError) {
+        <div class="state-message error-message" role="alert">
+          <p>{{ downloadError }}</p>
+        </div>
+      }
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Resource name</th>
+              <th scope="col">Resource description</th>
+              <th scope="col">Category</th>
+              <th scope="col">Class date</th>
+              <th scope="col">Uploaded date</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (resource of filteredResources; track resource.key) {
+              <tr>
+                <td>{{ resource.title || resource.filename }}</td>
+                <td>{{ resource.description || '-' }}</td>
+                <td>{{ resource.category || '-' }}</td>
+                <td>{{ resource.class_date || '-' }}</td>
+                <td>{{ resource.uploaded_date || '-' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    (click)="downloadResource(resource)"
+                  >
+                    Download
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     }
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Resource name</th>
-            <th scope="col">Resource description</th>
-            <th scope="col">Category</th>
-            <th scope="col">Class date</th>
-            <th scope="col">Uploaded date</th>
-            <th scope="col">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (resource of filteredResources; track resource.key) {
-            <tr>
-              <td>{{ resource.title || resource.filename }}</td>
-              <td>{{ resource.description || '-' }}</td>
-              <td>{{ resource.category || '-' }}</td>
-              <td>{{ resource.class_date || '-' }}</td>
-              <td>{{ resource.uploaded_date || '-' }}</td>
-              <td>
-                <button
-                  type="button"
-                  (click)="downloadResource(resource)"
-                >
-                  Download
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-</section>
+  </section>
+}

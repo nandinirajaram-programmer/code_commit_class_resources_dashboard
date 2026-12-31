@@ -322,7 +322,7 @@ class LambdaHandlerTests(unittest.TestCase):
         self.assertEqual(response["statusCode"], 502)
         self.assertIn("S3", json.loads(response["body"])["message"])
 
-    def test_public_list_returns_only_ready_resources_from_class_index(self):
+    def test_authenticated_list_returns_only_ready_resources_from_class_index(self):
         ready_item = {
             "resourceId": "resource-1",
             "filename": "lesson.pdf",
@@ -340,7 +340,17 @@ class LambdaHandlerTests(unittest.TestCase):
             response = lambda_function.lambda_handler(
                 {
                     "routeKey": "GET /resources",
-                    "requestContext": {"http": {"method": "GET"}},
+                    "requestContext": {
+                        "http": {"method": "GET"},
+                        "authorizer": {
+                            "jwt": {
+                                "claims": {
+                                    "sub": "student-sub",
+                                    "cognito:groups": '["Students"]',
+                                }
+                            }
+                        },
+                    },
                     "headers": {
                         "origin": "https://class-resources-dashboard-angular.amplify.app"
                     },
@@ -374,7 +384,17 @@ class LambdaHandlerTests(unittest.TestCase):
             response = lambda_function.lambda_handler(
                 {
                     "routeKey": "GET /resources",
-                    "requestContext": {"http": {"method": "GET"}},
+                    "requestContext": {
+                        "http": {"method": "GET"},
+                        "authorizer": {
+                            "jwt": {
+                                "claims": {
+                                    "sub": "teacher-sub",
+                                    "cognito:groups": '["Teachers"]',
+                                }
+                            }
+                        },
+                    },
                     "headers": {"origin": "https://unlisted.example"},
                 },
                 None,
@@ -382,6 +402,18 @@ class LambdaHandlerTests(unittest.TestCase):
 
         self.assertEqual(response["statusCode"], 200)
         self.assertNotIn("access-control-allow-origin", response["headers"])
+
+    def test_resource_list_requires_student_or_teacher_group(self):
+        response = lambda_function.lambda_handler(
+            {
+                "routeKey": "GET /resources",
+                "requestContext": {"http": {"method": "GET"}},
+            },
+            None,
+        )
+
+        self.assertEqual(response["statusCode"], 403)
+        self.assertIn("Student or teacher", json.loads(response["body"])["message"])
 
     def test_unknown_route_returns_not_found(self):
         response = lambda_function.lambda_handler(
