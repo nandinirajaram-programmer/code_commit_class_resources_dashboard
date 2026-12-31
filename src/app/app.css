@@ -5,24 +5,30 @@
 
 .site-header {
   align-items: center;
-  background: #fff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   justify-content: space-between;
-  padding: 0.9rem max(1.25rem, calc((100vw - 1120px) / 2));
+  min-height: 4.25rem;
+  padding: 0.85rem max(1.25rem, calc((100vw - 1160px) / 2));
 }
 
 .brand {
-  color: #1e3a5f;
-  font-size: 1.15rem;
+  color: var(--color-heading);
+  font-size: 1.1rem;
   font-weight: 700;
+  letter-spacing: -0.025em;
   text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--color-primary);
 }
 
 .page-shell {
   margin: 0 auto;
-  max-width: 1120px;
-  padding: 2rem 1.25rem;
+  max-width: 1192px;
+  padding: 2.5rem 1.5rem;
 }
 
 @media (max-width: 520px) {
@@ -33,6 +39,6 @@
   }
 
   .page-shell {
-    padding-top: 1.25rem;
+    padding: 1.5rem 1rem;
   }
 }

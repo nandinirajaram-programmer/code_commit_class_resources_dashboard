@@ -1,37 +1,41 @@
 .page-heading {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
 }
 
 .page-heading h1 {
-  color: #1e3a5f;
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
-  margin: 0.25rem 0 0.6rem;
+  color: var(--color-heading);
+  font-size: clamp(2rem, 4vw, 2.5rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin: 0.35rem 0 0.65rem;
 }
 
 .page-heading p {
-  color: #64748b;
+  color: var(--color-muted);
   margin: 0;
 }
 
 .page-heading .eyebrow {
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
 .panel {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  box-shadow: var(--shadow-card);
   margin-bottom: 1.25rem;
-  padding: 1.25rem;
+  padding: 1.5rem;
 }
 
 h2 {
-  color: #1e3a5f;
-  font-size: 1.15rem;
+  color: var(--color-heading);
+  font-size: 1.2rem;
+  letter-spacing: -0.015em;
   margin: 0 0 1rem;
 }
 
@@ -49,14 +53,14 @@ h2 {
 }
 
 .sign-in-panel p {
-  color: #64748b;
+  color: var(--color-muted);
 }
 
 .form-grid {
   display: grid;
-  gap: 1rem;
+  gap: 1.2rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
 
 .form-field {
@@ -66,11 +70,14 @@ h2 {
 }
 
 .form-field label {
+  color: #334760;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
 .form-field small {
-  color: #64748b;
+  color: var(--color-muted);
+  font-size: 0.8rem;
 }
 
 .form-field input,
@@ -85,9 +92,13 @@ h2 {
 }
 
 .message {
-  color: #15803d;
+  background: #edf8f1;
+  border-radius: 0.5rem;
+  color: #17663a;
+  font-size: 0.9rem;
   font-weight: 600;
-  margin: 1rem 0 0;
+  margin: 1.1rem 0 0;
+  padding: 0.75rem 1rem;
 }
 
 .error-message,
@@ -107,20 +118,20 @@ h2 {
 }
 
 .secondary-button {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: #e9eef6;
+  color: #334760;
 }
 
 .secondary-button:hover:not(:disabled) {
-  background: #cbd5e1;
+  background: #dce5f1;
 }
 
 .danger-button {
-  background: #b91c1c;
+  background: #b42332;
 }
 
 .danger-button:hover:not(:disabled) {
-  background: #991b1b;
+  background: #941b28;
 }
 
 .table-scroll {
@@ -129,11 +140,15 @@ h2 {
 }
 
 .state-message {
-  color: #64748b;
-  padding: 1rem 0;
+  color: var(--color-muted);
+  padding: 1.25rem 0;
 }
 
 @media (max-width: 640px) {
+  .panel {
+    padding: 1.1rem;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }
