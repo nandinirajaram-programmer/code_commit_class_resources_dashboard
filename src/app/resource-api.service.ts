@@ -22,6 +22,12 @@ export class ResourceApiService {
     return this.http.get<Resource[]>(`${this.apiUrl}/resources`);
   }
 
+  getDownloadUrl(key: string): Observable<{ url: string; expiresIn: number }> {
+    return this.http.get<{ url: string; expiresIn: number }>(
+      `${this.apiUrl}/resources/${encodeURIComponent(key)}/download-url`,
+    );
+  }
+
   uploadResource(
     title: string,
     category: string,

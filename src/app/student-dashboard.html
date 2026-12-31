@@ -27,6 +27,11 @@
       {{ searchTerm ? 'No resources match your search.' : 'No resources are available yet.' }}
     </p>
   } @else {
+    @if (downloadError) {
+      <div class="state-message error-message" role="alert">
+        <p>{{ downloadError }}</p>
+      </div>
+    }
     <div class="table-scroll">
       <table>
         <thead>
@@ -48,10 +53,9 @@
               <td>
                 <button
                   type="button"
-                  disabled
-                  title="The current API does not provide a download endpoint."
+                  (click)="downloadResource(resource)"
                 >
-                  Download unavailable
+                  Download
                 </button>
               </td>
             </tr>

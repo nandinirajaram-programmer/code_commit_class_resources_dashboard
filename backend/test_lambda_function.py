@@ -3,6 +3,8 @@ import os
 import unittest
 from unittest.mock import patch
 
+from botocore.exceptions import ClientError
+
 os.environ.setdefault("BUCKET_NAME", "test-bucket")
 os.environ.setdefault("TABLE_NAME", "test-table")
 os.environ.setdefault("INDEX_NAME", "classId-uploadedAt-index")
@@ -178,6 +180,92 @@ class LambdaHandlerTests(unittest.TestCase):
         self.assertIn("classDate", json.loads(response["body"])["message"])
         put_item.assert_not_called()
 
+    def test_complete_upload_marks_the_resource_ready_after_s3_check(self):
+        item = {
+            "resourceId": "resource-1",
+            "classId": "default",
+            "status": "PENDING",
+            "s3Key": "resources/default/resource-1",
+            "filename": "lesson.pdf",
+            "title": "Lesson",
+            "category": "Assignment",
+            "uploadedAt": "2026-12-28T10:00:00Z",
+            "classDate": "2026-12-27",
+            "contentType": "application/pdf",
+        }
+        event = {
+            "routeKey": "POST /resources/{resourceId}/complete",
+            "pathParameters": {"resourceId": "resource-1"},
+            "requestContext": {
+                "http": {"method": "POST"},
+                "authorizer": {
+                    "jwt": {
+                        "claims": {
+                            "sub": "teacher-sub",
+                            "cognito:groups": '["Teachers"]',
+                        }
+                    }
+                },
+            },
+        }
+
+        with (
+            patch.object(lambda_function.table, "get_item", return_value={"Item": item}),
+            patch.object(
+                lambda_function.s3,
+                "head_object",
+                return_value={"ContentLength": 1234, "ContentType": "application/pdf"},
+            ),
+            patch.object(lambda_function.table, "update_item") as update_item,
+        ):
+            response = lambda_function.lambda_handler(event, None)
+
+        self.assertEqual(response["statusCode"], 200)
+        self.assertEqual(json.loads(response["body"])["key"], "resource-1")
+        update_item.assert_called_once()
+
+    def test_complete_upload_returns_actionable_error_for_s3_permission_failure(self):
+        item = {
+            "resourceId": "resource-1",
+            "classId": "default",
+            "status": "PENDING",
+            "s3Key": "resources/default/resource-1",
+            "filename": "lesson.pdf",
+            "title": "Lesson",
+            "category": "Assignment",
+            "uploadedAt": "2026-12-28T10:00:00Z",
+            "classDate": "2026-12-27",
+            "contentType": "application/pdf",
+        }
+        event = {
+            "routeKey": "POST /resources/{resourceId}/complete",
+            "pathParameters": {"resourceId": "resource-1"},
+            "requestContext": {
+                "http": {"method": "POST"},
+                "authorizer": {
+                    "jwt": {
+                        "claims": {
+                            "sub": "teacher-sub",
+                            "cognito:groups": '["Teachers"]',
+                        }
+                    }
+                },
+            },
+        }
+        access_denied = ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "Denied"}},
+            "HeadObject",
+        )
+
+        with (
+            patch.object(lambda_function.table, "get_item", return_value={"Item": item}),
+            patch.object(lambda_function.s3, "head_object", side_effect=access_denied),
+        ):
+            response = lambda_function.lambda_handler(event, None)
+
+        self.assertEqual(response["statusCode"], 502)
+        self.assertIn("S3", json.loads(response["body"])["message"])
+
     def test_public_list_returns_only_ready_resources_from_class_index(self):
         ready_item = {
             "resourceId": "resource-1",
@@ -196,6 +284,9 @@ class LambdaHandlerTests(unittest.TestCase):
                 {
                     "routeKey": "GET /resources",
                     "requestContext": {"http": {"method": "GET"}},
+                    "headers": {
+                        "origin": "https://class-resources-dashboard-angular.amplify.app"
+                    },
                 },
                 None,
             )
@@ -215,6 +306,24 @@ class LambdaHandlerTests(unittest.TestCase):
             ],
         )
         self.assertEqual(query.call_args.kwargs["IndexName"], "classId-uploadedAt-index")
+        self.assertEqual(
+            response["headers"]["access-control-allow-origin"],
+            "https://class-resources-dashboard-angular.amplify.app",
+        )
+
+    def test_cors_does_not_allow_unlisted_origins(self):
+        with patch.object(lambda_function.table, "query", return_value={"Items": []}):
+            response = lambda_function.lambda_handler(
+                {
+                    "routeKey": "GET /resources",
+                    "requestContext": {"http": {"method": "GET"}},
+                    "headers": {"origin": "https://unlisted.example"},
+                },
+                None,
+            )
+
+        self.assertEqual(response["statusCode"], 200)
+        self.assertNotIn("access-control-allow-origin", response["headers"])
 
     def test_unknown_route_returns_not_found(self):
         response = lambda_function.lambda_handler(

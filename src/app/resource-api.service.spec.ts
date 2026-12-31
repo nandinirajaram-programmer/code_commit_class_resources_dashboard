@@ -25,6 +25,26 @@ describe('ResourceApiService', () => {
 
   afterEach(() => httpTesting.verify());
 
+  it('requests a presigned download URL for a resource', async () => {
+    const resultPromise = firstValueFrom(
+      service.getDownloadUrl('resource 123'),
+    );
+
+    const request = httpTesting.expectOne(
+      'https://01vbe2pmx9.execute-api.ap-south-1.amazonaws.com/prod/resources/resource%20123/download-url',
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      url: 'https://bucket.s3.amazonaws.com/resource',
+      expiresIn: 300,
+    });
+
+    await expectAsync(resultPromise).toBeResolvedTo({
+      url: 'https://bucket.s3.amazonaws.com/resource',
+      expiresIn: 300,
+    });
+  });
+
   it('creates metadata, posts the file to S3, then completes the upload', async () => {
     const file = new File(['csv-data'], 'students.csv', { type: 'text/csv' });
     const resultPromise = firstValueFrom(

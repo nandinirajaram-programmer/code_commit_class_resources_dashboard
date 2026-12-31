@@ -21,8 +21,7 @@ secondary index named by `INDEX_NAME`, with partition key `classId` (String),
 sort key `uploadedAt` (String), and projection `All`.
 
 The Lambda execution role needs CloudWatch logging and these data actions:
-
-- S3 object actions `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on
+- S3 object actions `s3:PutObject`, `s3:HeadObject`, `s3:GetObject`, and `s3:DeleteObject` on
   `arn:aws:s3:::class-resources-dashboard-learnitpython/resources/*`.
 - DynamoDB actions `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, and
   `Query` on the table and its index.

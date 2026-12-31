@@ -25,6 +25,10 @@ MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", "26214400"))
 UPLOAD_URL_TTL_SECONDS = 300
 DOWNLOAD_URL_TTL_SECONDS = 300
 PAGE_SIZE = 100
+ALLOWED_ORIGINS = {
+    "http://localhost:4200",
+    "https://class-resources-dashboard-angular.amplify.app",
+}
 
 s3 = boto3.client("s3", region_name=REGION)
 table = boto3.resource("dynamodb", region_name=REGION).Table(TABLE_NAME)
@@ -56,6 +60,24 @@ def _response(status_code: int, body: object = None) -> dict:
         "body": "" if body is None else json.dumps(body),
         "isBase64Encoded": False,
     }
+
+
+def _cors_response(event: dict, response: dict) -> dict:
+    headers = event.get("headers", {})
+    origin = next(
+        (value for name, value in headers.items() if name.lower() == "origin"),
+        None,
+    )
+    if origin in ALLOWED_ORIGINS:
+        response["headers"].update(
+            {
+                "access-control-allow-origin": origin,
+                "access-control-allow-methods": "GET,POST,DELETE,OPTIONS",
+                "access-control-allow-headers": "authorization,content-type",
+                "vary": "Origin",
+            }
+        )
+    return response
 
 
 def _now() -> str:
@@ -235,7 +257,11 @@ def _complete_upload(event: dict) -> dict:
     resource_id = event.get("pathParameters", {}).get("resourceId")
     if not resource_id:
         raise ApiError(400, "resourceId is required.")
-    item = _resource_item(resource_id)
+    try:
+        item = _resource_item(resource_id)
+    except ClientError as error:
+        LOGGER.exception("Unable to read the resource metadata for %s.", resource_id)
+        raise ApiError(502, "The resource metadata service is unavailable.") from error
     if item.get("status") == "READY":
         return _response(200, _resource_response(item))
     if item.get("status") != "PENDING":
@@ -247,7 +273,11 @@ def _complete_upload(event: dict) -> dict:
         error_code = error.response.get("Error", {}).get("Code")
         if error_code in {"404", "NoSuchKey", "NotFound"}:
             raise ApiError(409, "The file has not been uploaded to S3 yet.") from error
-        raise
+        LOGGER.exception("Unable to verify the uploaded S3 object for %s.", resource_id)
+        raise ApiError(
+            502,
+            "S3 upload verification is unavailable. Check the Lambda S3 permissions.",
+        ) from error
 
     actual_size = uploaded_object.get("ContentLength", 0)
     actual_type = uploaded_object.get("ContentType", "").lower()
@@ -257,19 +287,29 @@ def _complete_upload(event: dict) -> dict:
         raise ApiError(400, "Uploaded file content type does not match the request.")
 
     completed_at = _now()
-    table.update_item(
-        Key={"resourceId": resource_id},
-        UpdateExpression="SET #status = :ready, completedAt = :completed, fileSize = :size",
-        ConditionExpression="classId = :class_id AND #status = :pending",
-        ExpressionAttributeNames={"#status": "status"},
-        ExpressionAttributeValues={
-            ":ready": "READY",
-            ":pending": "PENDING",
-            ":completed": completed_at,
-            ":size": actual_size,
-            ":class_id": CLASS_ID,
-        },
-    )
+    try:
+        table.update_item(
+            Key={"resourceId": resource_id},
+            UpdateExpression="SET #status = :ready, completedAt = :completed, fileSize = :size",
+            ConditionExpression="classId = :class_id AND #status = :pending",
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues={
+                ":ready": "READY",
+                ":pending": "PENDING",
+                ":completed": completed_at,
+                ":size": actual_size,
+                ":class_id": CLASS_ID,
+            },
+        )
+    except ClientError as error:
+        error_code = error.response.get("Error", {}).get("Code")
+        if error_code == "ConditionalCheckFailedException":
+            raise ApiError(409, "The upload was already completed or changed.") from error
+        LOGGER.exception("Unable to mark resource %s ready.", resource_id)
+        raise ApiError(
+            502,
+            "The resource metadata service is unavailable. Check the Lambda DynamoDB permissions.",
+        ) from error
     item["status"] = "READY"
     item["fileSize"] = actual_size
     return _response(200, _resource_response(item))
@@ -338,24 +378,27 @@ def lambda_handler(event: dict, _context: object) -> dict:
         route_key = event.get("routeKey", "")
 
         if method == "OPTIONS":
-            return _response(204)
+            return _cors_response(event, _response(204))
         if route_key == "GET /resources":
-            return _list_resources()
+            return _cors_response(event, _list_resources())
         if route_key == "POST /uploads":
-            return _create_upload(event)
+            return _cors_response(event, _create_upload(event))
         if route_key == "POST /resources/{resourceId}/complete":
-            return _complete_upload(event)
+            return _cors_response(event, _complete_upload(event))
         if route_key == "GET /resources/{resourceId}/download-url":
-            return _create_download_url(event)
+            return _cors_response(event, _create_download_url(event))
         if route_key == "DELETE /resources/{resourceId}":
-            return _delete_resource(event)
+            return _cors_response(event, _delete_resource(event))
         raise ApiError(404, "Route not found.")
     except ApiError as error:
-        return _response(error.status_code, {"message": error.message})
+        return _cors_response(
+            event,
+            _response(error.status_code, {"message": error.message}),
+        )
     except Exception:
         request_id = getattr(_context, "aws_request_id", "unknown")
         LOGGER.exception(
             "Unhandled error processing API request (request ID: %s).",
             request_id,
         )
-        return _response(500, {"message": "Internal server error."})
+        return _cors_response(event, _response(500, {"message": "Internal server error."}))

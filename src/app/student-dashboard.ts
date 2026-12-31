@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { Resource } from './resource';
 import { ResourceApiService } from './resource-api.service';
 
@@ -16,6 +17,7 @@ export class StudentDashboard implements OnInit {
   searchTerm = '';
   isLoading = true;
   loadError = false;
+  downloadError = '';
 
   get filteredResources(): Resource[] {
     const query = this.searchTerm.trim().toLowerCase();
@@ -54,5 +56,15 @@ export class StudentDashboard implements OnInit {
         this.isLoading = false;
       },
     });
+  }
+
+  async downloadResource(resource: Resource): Promise<void> {
+    this.downloadError = '';
+    try {
+      const result = await firstValueFrom(this.resourceApi.getDownloadUrl(resource.key));
+      window.location.assign(result.url);
+    } catch {
+      this.downloadError = `Unable to download "${resource.title || resource.filename}".`;
+    }
   }
 }
