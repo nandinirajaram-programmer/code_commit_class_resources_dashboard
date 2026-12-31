@@ -6,6 +6,28 @@ import { ResourceApiService } from './resource-api.service';
 import { StudentDashboard } from './student-dashboard';
 
 describe('StudentDashboard', () => {
+  it('signs the student out through Cognito', async () => {
+    const signOut = jasmine.createSpy();
+    await TestBed.configureTestingModule({
+      imports: [StudentDashboard],
+      providers: [
+        {
+          provide: CognitoAuthService,
+          useValue: { signOut },
+        },
+        {
+          provide: ResourceApiService,
+          useValue: { getResources: () => of([]) },
+        },
+      ],
+    }).compileComponents();
+
+    const component = TestBed.createComponent(StudentDashboard).componentInstance;
+    component.signOut();
+
+    expect(signOut).toHaveBeenCalled();
+  });
+
   it('does not load resources until a student is authenticated', async () => {
     const getResources = jasmine.createSpy().and.returnValue(of([]));
     await TestBed.configureTestingModule({

@@ -2,6 +2,13 @@
   margin-bottom: 1.5rem;
 }
 
+.student-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
 .page-heading h1 {
   color: #1e3a5f;
   font-size: clamp(1.8rem, 4vw, 2.4rem);
@@ -51,4 +58,20 @@
 
 .error-message {
   color: #b91c1c;
+}
+
+.sign-out-button {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.sign-out-button:hover {
+  background: #cbd5e1;
+}
+
+@media (max-width: 520px) {
+  .student-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }

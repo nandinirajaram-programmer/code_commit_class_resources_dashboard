@@ -65,6 +65,10 @@ export class StudentDashboard implements OnInit {
     window.location.assign('/');
   }
 
+  signOut(): void {
+    this.cognitoAuth.signOut();
+  }
+
   loadResources(): void {
     const accessToken = this.cognitoAuth.getAccessToken();
     if (!accessToken) {

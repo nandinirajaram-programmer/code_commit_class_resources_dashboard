@@ -11,10 +11,13 @@
     <button type="button" (click)="returnToLogin()">Return to login</button>
   </section>
 } @else {
-  <section class="page-heading">
-    <p class="eyebrow">Class library</p>
-    <h1>Learning resources</h1>
-    <p>Browse and search the materials shared with your class.</p>
+  <section class="page-heading student-heading">
+    <div>
+      <p class="eyebrow">Class library</p>
+      <h1>Learning resources</h1>
+      <p>Browse and search the materials shared with your class.</p>
+    </div>
+    <button type="button" class="sign-out-button" (click)="signOut()">Sign out</button>
   </section>
 
   <section class="panel" aria-label="Learning resources">
