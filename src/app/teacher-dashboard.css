@@ -141,6 +141,18 @@ h2 {
     padding: 1.1rem;
   }
 
+  .sign-in-panel,
+  .section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sign-in-panel button,
+  .section-heading button,
+  .upload-panel form > button {
+    width: 100%;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }

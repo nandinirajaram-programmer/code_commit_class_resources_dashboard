@@ -131,3 +131,60 @@ tbody tr:hover {
 tbody tr:last-child td {
   border-bottom: 0;
 }
+
+@media (max-width: 640px) {
+  table {
+    display: block;
+    min-width: 0;
+  }
+
+  thead {
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  tbody {
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  tbody tr {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    box-shadow: var(--shadow-card);
+    display: block;
+    overflow: hidden;
+  }
+
+  tbody tr:hover {
+    background: var(--color-surface);
+  }
+
+  tbody td {
+    border-bottom: 1px solid var(--color-border);
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: minmax(6.5rem, 0.38fr) minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    padding: 0.75rem 0.85rem;
+  }
+
+  tbody td::before {
+    color: var(--color-muted);
+    content: attr(data-label);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  tbody td:last-child {
+    border-bottom: 0;
+  }
+}
