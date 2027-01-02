@@ -54,10 +54,6 @@ Add student accounts to the Cognito `Students` group and teacher accounts to
 the `Teachers` group. The login choice only accepts accounts in its matching
 group.
 
-Users can reset a forgotten password from the login page. Cognito must have a
-verified email or phone number configured as an account-recovery destination
-for each account.
-
 The dashboard creates a ZIP in the browser when multiple files are selected.
 A single selected file is uploaded without being zipped. Supported types are
 CSV, PDF, PowerPoint, notebooks, and ZIP, up to 25 MiB. The teacher selects
