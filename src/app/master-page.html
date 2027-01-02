@@ -1,15 +1,104 @@
-<section class="login-panel" role="dialog" aria-label="Choose an account type">
-  <p class="eyebrow">Class Resources Dashboard</p>
-  <p class="login-description">Choose how you want to access the class resources.</p>
-  <div class="login-options">
-    <button type="button" [disabled]="isSigningIn" (click)="loginAs('student')">
-      Login as Student
+@if (!isResettingPassword) {
+  <section class="login-panel" role="dialog" aria-label="Choose an account type">
+    <p class="eyebrow">Class Resources Dashboard</p>
+    <p class="login-description">Choose how you want to access the class resources.</p>
+    <div class="login-options">
+      <button type="button" [disabled]="isSigningIn" (click)="loginAs('student')">
+        Login as Student
+      </button>
+      <button
+        type="button"
+        class="teacher-login"
+        [disabled]="isSigningIn"
+        (click)="loginAs('teacher')"
+      >
+        Login as Teacher
+      </button>
+    </div>
+    <button type="button" class="text-button" (click)="showPasswordReset()">
+      Forgot password?
     </button>
-    <button type="button" class="teacher-login" [disabled]="isSigningIn" (click)="loginAs('teacher')">
-      Login as Teacher
-    </button>
-  </div>
-  @if (loginError) {
-    <p class="login-error" role="alert">{{ loginError }}</p>
-  }
-</section>
+    @if (loginError) {
+      <p class="login-error" role="alert">{{ loginError }}</p>
+    }
+  </section>
+} @else {
+  <section class="login-panel" role="dialog" aria-labelledby="password-reset-title">
+    <p class="eyebrow">Class Resources Dashboard</p>
+    <h1 id="password-reset-title">Reset your password</h1>
+    @if (passwordResetComplete) {
+      <p class="reset-message" role="status">{{ resetMessage }}</p>
+      <button type="button" (click)="cancelPasswordReset()">Back to sign in</button>
+    } @else if (!resetCodeSent) {
+      <p class="login-description">
+        Enter your account username or email address and we’ll send you a verification code.
+      </p>
+      <form class="reset-form" (ngSubmit)="sendPasswordResetCode()">
+        <label for="reset-username">Username or email</label>
+        <input
+          id="reset-username"
+          name="resetUsername"
+          type="text"
+          autocomplete="username"
+          [(ngModel)]="resetUsername"
+          required
+        />
+        <button type="submit" [disabled]="isSendingResetRequest">
+          {{ isSendingResetRequest ? 'Sending…' : 'Send verification code' }}
+        </button>
+      </form>
+    } @else {
+      <p class="login-description">
+        Enter the verification code sent to your account and choose a new password.
+      </p>
+      <form class="reset-form" (ngSubmit)="updatePassword()">
+        <label for="reset-code">Verification code</label>
+        <input
+          id="reset-code"
+          name="resetCode"
+          type="text"
+          autocomplete="one-time-code"
+          [(ngModel)]="resetCode"
+          required
+        />
+        <label for="new-password">New password</label>
+        <input
+          id="new-password"
+          name="newPassword"
+          type="password"
+          autocomplete="new-password"
+          [(ngModel)]="newPassword"
+          required
+        />
+        <label for="confirm-password">Confirm new password</label>
+        <input
+          id="confirm-password"
+          name="confirmPassword"
+          type="password"
+          autocomplete="new-password"
+          [(ngModel)]="confirmPassword"
+          required
+        />
+        <button type="submit" [disabled]="isSendingResetRequest">
+          {{ isSendingResetRequest ? 'Updating…' : 'Update password' }}
+        </button>
+      </form>
+    }
+    @if (resetMessage && !passwordResetComplete) {
+      <p class="reset-message" role="status">{{ resetMessage }}</p>
+    }
+    @if (resetError) {
+      <p class="login-error" role="alert">{{ resetError }}</p>
+    }
+    @if (!passwordResetComplete) {
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="isSendingResetRequest"
+        (click)="cancelPasswordReset()"
+      >
+        Back to sign in
+      </button>
+    }
+  </section>
+}

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 const COGNITO_DOMAIN = 'https://ap-south-1zrvtv3ais.auth.ap-south-1.amazoncognito.com';
+const COGNITO_IDENTITY_PROVIDER_URL = 'https://cognito-idp.ap-south-1.amazonaws.com/';
 const CLIENT_ID = '3lcjmob4d0f9fd831c2g5b3n7h';
 const ACCESS_TOKEN_KEY = 'class-resources.access-token';
 const TOKEN_EXPIRY_KEY = 'class-resources.access-token-expiry';
@@ -19,6 +20,11 @@ interface CognitoTokenResponse {
   access_token?: string;
   expires_in?: number;
   id_token?: string;
+}
+
+interface CognitoApiError {
+  __type?: string;
+  message?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -53,6 +59,26 @@ export class CognitoAuthService {
       prompt: 'login',
     }).toString();
     window.location.assign(authorizeUrl.toString());
+  }
+
+  async requestPasswordReset(username: string): Promise<void> {
+    await this.cognitoApiRequest('ForgotPassword', {
+      ClientId: CLIENT_ID,
+      Username: username,
+    });
+  }
+
+  async confirmPasswordReset(
+    username: string,
+    confirmationCode: string,
+    newPassword: string,
+  ): Promise<void> {
+    await this.cognitoApiRequest('ConfirmForgotPassword', {
+      ClientId: CLIENT_ID,
+      Username: username,
+      ConfirmationCode: confirmationCode,
+      Password: newPassword,
+    });
   }
 
   async completeSignIn(expectedRole: UserRole): Promise<boolean> {
@@ -137,6 +163,28 @@ export class CognitoAuthService {
 
   private callbackUrl(role: UserRole): string {
     return `${window.location.origin}/${role}`;
+  }
+
+  private async cognitoApiRequest(
+    action: 'ForgotPassword' | 'ConfirmForgotPassword',
+    body: Record<string, string>,
+  ): Promise<void> {
+    const response = await fetch(COGNITO_IDENTITY_PROVIDER_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-amz-json-1.1',
+        'X-Amz-Target': `AWSCognitoIdentityProviderService.${action}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) {
+      return;
+    }
+
+    const error = (await response.json()) as CognitoApiError;
+    const errorType = error.__type?.split('#').pop();
+    const message = error.message?.trim();
+    throw new Error(message || `Cognito ${action} failed (${errorType || response.status}).`);
   }
 
   private tokenHasGroup(token: string, requiredGroup: string): boolean {
